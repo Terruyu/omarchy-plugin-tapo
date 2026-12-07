@@ -34,13 +34,9 @@ Whether a device speaks KLAP or TPAP does not matter: since firmware 1.4.x the p
 
 omarchy plugin add https://github.com/Terruyu/omarchy-plugin-tapo --enable
 
-Or from a checkout — the first run builds the helper from `helper/` with cargo, and puts the `eld-tapo` command on your `PATH`:
+This clones the repository into `~/.config/omarchy/plugins/com.terruyu.tapo`, builds the helper from `helper/` with cargo on first run (cargo is needed once), and puts the `eld-tapo` command on your `PATH`. Then click the bulb in the bar.
 
-git clone https://github.com/Terruyu/omarchy-plugin-tapo
-cd omarchy-plugin-tapo
-./install.sh            # or ./install.sh --link while developing
-
-Then click the bulb in the bar.
+Developing on the installed copy: `~/.config/omarchy/plugins/com.terruyu.tapo/install.sh --link` (see *Developing*).
 
 ## Setup
 
