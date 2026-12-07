@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "id": "com.terruyu.tapo",
+  "name": "Tapo Devices",
+  "version": "0.1.0",
+  "author": "Terruyu",
+  "license": "MIT",
+  "description": "Control your TP-Link Tapo plugs and bulbs from the Omarchy bar: power, brightness, colour and white temperature, over the local network (KLAP or TPAP, no cloud).",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Tapo Devices",
+    "description": "Power, brightness, colour and white temperature for Tapo plugs and bulbs.",
+    "category": "Home",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "refresh": "balanced",
+      "middleClick": "toggle-all",
+      "scrollStep": 10,
+      "showHidden": false
+    },
+    "schema": [
+      {
+        "key": "refresh",
+        "type": "enum",
+        "label": "Background refresh",
+        "options": [
+          "fast",
+          "balanced",
+          "efficient"
+        ],
+        "defaultValue": "balanced"
+      },
+      {
+        "key": "middleClick",
+        "type": "enum",
+        "label": "Middle-click on the bar icon",
+        "options": [
+          "toggle-all",
+          "off-all",
+          "nothing"
+        ],
+        "defaultValue": "toggle-all"
+      },
+      {
+        "key": "scrollStep",
+        "type": "integer",
+        "label": "Brightness step when scrolling on the bar icon (0 turns it off)",
+        "min": 0,
+        "max": 25,
+        "step": 5,
+        "defaultValue": 10
+      },
+      {
+        "key": "showHidden",
+        "type": "boolean",
+        "label": "Show hidden devices in the panel",
+        "defaultValue": false
+      }
+    ]
+  },
+  "homepage": "https://github.com/Terruyu/omarchy-plugin-govee"
+}
