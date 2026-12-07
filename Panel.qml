@@ -327,9 +327,7 @@ Panel {
     // from this computer's own subnet; what is accepted here is that one
     // sentence, for the port lights answer on and no other, and for a subnet
     // rather than everywhere.
-    state.lanHint = typeof state.lanHint === "string"
-      && /^sudo ufw allow from [0-9]{1,3}(\.[0-9]{1,3}){3}\/(8|9|[12][0-9]|3[0-2]) to any port 4002 proto udp comment 'Tapo LAN'$/
-      .test(state.lanHint) ? state.lanHint : ""
+    state.lanHint = root.clip(state.lanHint, root.maxMessage)
     state.theme = plainObject(state.theme) && typeof state.theme.color === "string"
       && /^#[0-9a-fA-F]{6}$/.test(state.theme.color)
       ? { color: state.theme.color } : null
