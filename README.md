@@ -49,9 +49,13 @@ Tapo has no third-party cloud API, so the plugin uses your **Tapo account creden
 
 ## Finding your devices
 
-eld-tapo discover                  # scans the local subnet broadcast, adds every plug/bulb found
-eld-tapo discover --target 192.168.1.255 --timeout 15
-eld-tapo add 192.168.1.50          # probe one address directly (IP shown in the Tapo app, device → gear → device info)
+```bash
+eld-tapo discover                                  # scan the local subnet broadcast, add every plug/bulb found
+eld-tapo discover --target 192.168.1.255 --timeout 15   # force a subnet / wait longer
+eld-tapo add 192.168.1.50                          # probe one address directly
+```
+
+To get a device's IP: Tapo app → the device → gear → device info.
 
 Discovered devices are remembered by address in `~/.config/eld-tapo/config.json`. If the router gives a device a new address, run `discover` again. `eld-tapo doctor` checks the account and every remembered device.
 
