@@ -58,7 +58,6 @@ jobs:
           path: bin/eld-tapo
 
       - name: Shipped binary must match the rebuild (sha256)
-        continue-on-error: true
         run: |
           committed=$(git show HEAD:bin/eld-tapo | sha256sum | cut -d' ' -f1)
           built=$(sha256sum bin/eld-tapo | cut -d' ' -f1)
