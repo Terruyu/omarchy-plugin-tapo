@@ -25,7 +25,7 @@ Whether a device speaks KLAP or TPAP does not matter: since firmware 1.4.x the p
 
 * Omarchy with the Quickshell-based Omarchy shell
 * Tapo plugs or bulbs on the same network (same subnet as the computer)
-* `cargo` (only for the first install: the helper is built from source)
+* none at install: the helper binary ships in the repo. `cargo` is only needed to rebuild it from `helper/` if `bin/eld-tapo` is missing
 * `secret-tool` from `libsecret` and a keyring such as `gnome-keyring` (both ship with Omarchy) to keep the password in the keyring; optional
 * Also used when present: `ip` (to find the local subnet broadcast), `notify-send` for `--notify`
 * A Tapo account (the email and password you use in the Tapo app). Local control needs them too: every command is signed with them.
@@ -34,7 +34,7 @@ Whether a device speaks KLAP or TPAP does not matter: since firmware 1.4.x the p
 
 omarchy plugin add https://github.com/Terruyu/omarchy-plugin-tapo --enable
 
-This clones the repository into `~/.config/omarchy/plugins/com.terruyu.tapo`, builds the helper from `helper/` with cargo on first run (cargo is needed once), and puts the `eld-tapo` command on your `PATH`. Then click the bulb in the bar.
+This clones the repository into `~/.config/omarchy/plugins/com.terruyu.tapo` and enables it. The helper binary `bin/eld-tapo` (prebuilt, x86_64 Linux) ships in the repo, so no build step is needed; `omarchy plugin add` never runs install scripts, and `install.sh` (which also puts `eld-tapo` on your `PATH`) only rebuilds from `helper/` with cargo if the binary is missing. Then click the bulb in the bar.
 
 Developing on the installed copy: `~/.config/omarchy/plugins/com.terruyu.tapo/install.sh --link` (see *Developing*).
 
@@ -219,8 +219,9 @@ Deleting the password locally does not change your Tapo account password.
 ./install.sh --link                                       # symlink the checkout into the plugins dir
 omarchy restart shell                                     # after QML edits: no watching through the symlink
 cargo test --locked --manifest-path helper/Cargo.toml    # helper unit tests (no device needed)
-cargo build --release --locked --manifest-path helper/Cargo.toml
-install -m 755 helper/target/release/eld-tapo bin/eld-tapo  # refresh the binary the shell runs
+cargo build --release --locked --manifest-path helper/Cargo.toml   # rebuild the helper from source
+install -m 755 helper/target/release/eld-tapo bin/eld-tapo            # replace the shipped binary
+git add bin/eld-tapo && git commit -m 'Rebuild bin/eld-tapo'            # keep the shipped binary in sync
 ```
 
 CI runs the same build + tests + manifest validation + shellcheck on every push to `main`.

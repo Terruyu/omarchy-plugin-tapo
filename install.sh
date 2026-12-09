@@ -4,8 +4,9 @@
 #   ./install.sh          copy the plugin into ~/.config/omarchy/plugins
 #   ./install.sh --link   symlink this checkout instead (for development)
 #
-# The helper is a Rust binary built from the sources in helper/ (the `tapo`
-# crate, pinned to a git tag). cargo is needed on the first install only.
+# The helper is a prebuilt Rust binary at bin/eld-tapo (x86_64 Linux). If it is
+# missing, it is rebuilt from the sources in helper/ (the `tapo` crate, pinned
+# to a git tag) — that fallback needs cargo.
 
 set -euo pipefail
 
@@ -25,11 +26,11 @@ omarchy plugin validate "$source_dir"
 
 if [[ ! -x $source_dir/bin/eld-tapo ]]; then
   if ! command -v cargo >/dev/null; then
-    echo "cargo is needed to build the helper from helper/ (rustup.rs);" >&2
-    echo "or copy a prebuilt bin/eld-tapo into this checkout first." >&2
+    echo "bin/eld-tapo is missing and cargo is not installed; cannot rebuild the helper." >&2
+    echo "Install Rust (rustup.rs) and rerun, or restore bin/eld-tapo from the repository." >&2
     exit 1
   fi
-  echo "Building the helper from source (first run only)..."
+  echo "bin/eld-tapo missing: rebuilding the helper from source..."
   cargo build --release --locked --manifest-path "$source_dir/helper/Cargo.toml"
   mkdir -p "$source_dir/bin"
   install -m 755 "$source_dir/helper/target/release/eld-tapo" "$source_dir/bin/eld-tapo"

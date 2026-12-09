@@ -45,3 +45,6 @@ jobs:
         run: |
           bash -n install.sh uninstall.sh
           shellcheck install.sh uninstall.sh
+
+      - name: Shipped helper binary is present and executable
+        run: test -x bin/eld-tapo && file bin/eld-tapo | grep -q 'ELF 64-bit'
