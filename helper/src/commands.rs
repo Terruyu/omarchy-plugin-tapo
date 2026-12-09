@@ -302,7 +302,7 @@ fn read_stdin_line(limit: usize) -> Result<String, String> {
     Ok(buf.trim_end_matches('\n').to_string())
 }
 
-fn save_credentials(cfg: &mut Config, email: &str, password: &str) -> Result<&'static str, String> {
+fn save_credentials(cfg: &mut Config, email: &str, password: &str, allow_file: bool) -> Result<&'static str, String> {
     if email.trim().is_empty() || password.is_empty() {
         return Err("the Tapo account email and password must not be empty".to_string());
     }
@@ -313,12 +313,27 @@ fn save_credentials(cfg: &mut Config, email: &str, password: &str) -> Result<&'s
             cfg.password.clear();
             Ok("keyring")
         }
-        Err(_) => {
+        Err(e) => {
+            if !allow_file {
+                return Err(format!(
+                    "the keyring did not store the password ({e}); nothing was written to disk. \
+                     Rerun with --allow-file to store it in the config file instead (mode 0600)"
+                ));
+            }
             cfg.key_store = "file".to_string();
             cfg.password = password.to_string();
             Ok("file")
         }
     }
+}
+
+fn set_echo(on: bool) {
+    let _ = Command::new("stty")
+        .arg(if on { "echo" } else { "-echo" })
+        .stdin(Stdio::inherit())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
 }
 
 async fn cmd_setup(_args: &[String]) -> Result<(), String> {
@@ -334,13 +349,17 @@ async fn cmd_setup(_args: &[String]) -> Result<(), String> {
         }
         eprint!("Tapo password: ");
         std::io::stderr().flush().ok();
-        if stdin.read_line(&mut password).map_err(|e| format!("cannot read stdin: {e}"))? == 0 {
+        set_echo(false);
+        let read = stdin.read_line(&mut password);
+        set_echo(true);
+        eprintln!();
+        if read.map_err(|e| format!("cannot read stdin: {e}"))? == 0 {
             return Err("no password given on stdin".to_string());
         }
-        eprintln!();
     }
     let mut cfg = Config::load();
-    let store = save_credentials(&mut cfg, &email, password.trim_end_matches('\n'))?;
+    let allow_file = _args.iter().any(|a| a == "--allow-file");
+    let store = save_credentials(&mut cfg, &email, password.trim_end_matches('\n'), allow_file)?;
     cfg.save()?;
     let st = refresh(&cfg, None).await?;
     let count = st
@@ -377,7 +396,8 @@ async fn cmd_setup_save(_args: &[String]) -> Result<(), String> {
         )
     };
     let mut cfg = Config::load();
-    let store = save_credentials(&mut cfg, &email, &password)?;
+    let allow_file = _args.iter().any(|a| a == "--allow-file");
+    let store = save_credentials(&mut cfg, &email, &password, allow_file)?;
     cfg.save()?;
     let st = refresh(&cfg, None).await?;
     let count = st

@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 
 use crate::paths;
 
@@ -37,14 +36,26 @@ impl Config {
     }
 
     pub fn save(&self) -> Result<(), String> {
+        use std::io::Write;
+        use std::os::unix::fs::OpenOptionsExt;
         let dir = paths::config_dir();
         fs::create_dir_all(&dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
         let path = paths::config_path();
+        let tmp = dir.join("config.json.tmp");
         let text =
             serde_json::to_string_pretty(self).map_err(|e| format!("cannot encode config: {e}"))?;
-        fs::write(&path, text).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
-        fs::set_permissions(&path, fs::Permissions::from_mode(0o600))
-            .map_err(|e| format!("cannot protect {}: {e}", path.display()))?;
+        {
+            let mut f = fs::OpenOptions::new()
+                .write(true)
+                .create(true)
+                .truncate(true)
+                .mode(0o600)
+                .open(&tmp)
+                .map_err(|e| format!("cannot write {}: {e}", tmp.display()))?;
+            f.write_all(text.as_bytes())
+                .map_err(|e| format!("cannot write {}: {e}", tmp.display()))?;
+        }
+        fs::rename(&tmp, &path).map_err(|e| format!("cannot install {}: {e}", path.display()))?;
         Ok(())
     }
 

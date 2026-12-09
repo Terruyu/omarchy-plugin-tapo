@@ -42,8 +42,8 @@ Developing on the installed copy: `~/.config/omarchy/plugins/com.terruyu.tapo/in
 
 Tapo has no third-party cloud API, so the plugin uses your **Tapo account credentials**, even for local control.
 
-* **In the panel**: click the bulb → fill **Tapo account email** and **Tapo password** → Connect. The password is stored in your keyring (service `eld-tapo`) via `secret-tool`; without a keyring it goes to `~/.config/eld-tapo/config.json` (mode 0600).
-* **In a terminal**: `eld-tapo setup` (prompts for email, then password), then `eld-tapo discover`.
+* **In the panel**: click the bulb → fill **Tapo account email** and **Tapo password** → Connect. The password is stored in your keyring (service `eld-tapo`) via `secret-tool`. If the keyring write fails or is canceled, nothing is written to disk and the panel shows the error.
+* **In a terminal**: `eld-tapo setup` (prompts for email, then password with echo disabled), then `eld-tapo discover`. Same keyring-first rule; `eld-tapo setup --allow-file` opts into storing the password in `~/.config/eld-tapo/config.json` instead — written owner-only (0600, atomic replace) only when the keyring is unavailable.
 
 > Account created with **Google sign-in**? The helper needs a TP-Link ID password. In the Tapo app: *Me → Account and security → set/change password*, then use that email + password here. Some accounts with 2FA ask for a verification code in the app on first third-party login — approve it, then retry.
 
@@ -77,7 +77,7 @@ Every panel action is a command. A target is a device name (a unique part of it 
 
 | Command | What it does |
 | --- | --- |
-| `eld-tapo setup` | Interactive setup: prompts for Tapo account email, then password; stores the password in the keyring (or config file); refreshes state. |
+| `eld-tapo setup [--allow-file]` | Interactive setup: prompts for email, then password (echo off); stores the password in the keyring — on failure, errors out unless `--allow-file` is given (then config file, 0600); refreshes state. |
 | `eld-tapo setup-save` | Same, non-interactive: reads `email\npassword` (or a JSON `{"email","password"}` line) from stdin. Used by the panel. Prints `{"devices":N,"keyStore":"keyring"\|"file"}`. |
 | `eld-tapo forget-key` | Removes the stored credentials (keyring + config). |
 | `eld-tapo discover [--target IP] [--timeout S]` | UDP broadcast discovery on the local subnet (default: computed from `ip addr`, fallback `255.255.255.255`); adds every supported plug/bulb found, then refreshes. |
