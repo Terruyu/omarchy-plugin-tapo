@@ -41,22 +41,32 @@ impl Config {
         let dir = paths::config_dir();
         fs::create_dir_all(&dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
         let path = paths::config_path();
-        let tmp = dir.join("config.json.tmp");
         let text =
             serde_json::to_string_pretty(self).map_err(|e| format!("cannot encode config: {e}"))?;
-        {
-            let mut f = fs::OpenOptions::new()
-                .write(true)
-                .create(true)
-                .truncate(true)
-                .mode(0o600)
-                .open(&tmp)
-                .map_err(|e| format!("cannot write {}: {e}", tmp.display()))?;
-            f.write_all(text.as_bytes())
-                .map_err(|e| format!("cannot write {}: {e}", tmp.display()))?;
-        }
-        fs::rename(&tmp, &path).map_err(|e| format!("cannot install {}: {e}", path.display()))?;
-        Ok(())
+        let result = (|| -> Result<(), String> {
+            // A unique name, created exclusively with owner-only permissions:
+            // an existing file at this path is never opened or truncated.
+            let tmp = dir.join(format!("config.json.{}.tmp", std::process::id()));
+            let write = (|| -> Result<(), String> {
+                let mut f = fs::OpenOptions::new()
+                    .write(true)
+                    .create_new(true)
+                    .mode(0o600)
+                    .open(&tmp)
+                    .map_err(|e| format!("cannot create {}: {e}", tmp.display()))?;
+                f.write_all(text.as_bytes())
+                    .map_err(|e| format!("cannot write {}: {e}", tmp.display()))?;
+                Ok(())
+            })();
+            if let Err(e) = write {
+                let _ = fs::remove_file(&tmp);
+                return Err(e);
+            }
+            fs::rename(&tmp, &path)
+                .map_err(|e| format!("cannot install {}: {e}", path.display()))?;
+            Ok(())
+        })();
+        result
     }
 
     pub fn device(&self, id: &str) -> Option<&DeviceEntry> {

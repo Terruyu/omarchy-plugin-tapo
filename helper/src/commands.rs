@@ -327,13 +327,18 @@ fn save_credentials(cfg: &mut Config, email: &str, password: &str, allow_file: b
     }
 }
 
-fn set_echo(on: bool) {
-    let _ = Command::new("stty")
-        .arg(if on { "echo" } else { "-echo" })
+fn stty(arg: &str) -> Result<String, String> {
+    let out = Command::new("stty")
+        .arg(arg)
         .stdin(Stdio::inherit())
-        .stdout(Stdio::null())
+        .stdout(Stdio::piped())
         .stderr(Stdio::null())
-        .status();
+        .output()
+        .map_err(|e| format!("cannot run stty: {e}"))?;
+    if !out.status.success() {
+        return Err(format!("stty {arg} failed"));
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
 async fn cmd_setup(_args: &[String]) -> Result<(), String> {
@@ -349,9 +354,17 @@ async fn cmd_setup(_args: &[String]) -> Result<(), String> {
         }
         eprint!("Tapo password: ");
         std::io::stderr().flush().ok();
-        set_echo(false);
+        // Only a terminal can echo: probe with `stty -g` (fails on piped stdin,
+        // where there is nothing to hide). On a terminal, echo must be off
+        // before the prompt is answered; if it cannot be turned off, fail now.
+        let saved = stty("-g").ok();
+        if saved.is_some() && stty("-echo").is_err() {
+            return Err("cannot disable terminal echo; password not read".to_string());
+        }
         let read = stdin.read_line(&mut password);
-        set_echo(true);
+        if let Some(state) = &saved {
+            let _ = stty(state);
+        }
         eprintln!();
         if read.map_err(|e| format!("cannot read stdin: {e}"))? == 0 {
             return Err("no password given on stdin".to_string());
