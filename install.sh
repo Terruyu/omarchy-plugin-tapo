@@ -31,7 +31,7 @@ if [[ ! -x $source_dir/bin/eld-tapo ]]; then
     exit 1
   fi
   echo "bin/eld-tapo missing: rebuilding the helper from source..."
-  cargo build --release --locked --manifest-path "$source_dir/helper/Cargo.toml"
+  "$source_dir/helper/build.sh"
   mkdir -p "$source_dir/bin"
   install -m 755 "$source_dir/helper/target/release/eld-tapo" "$source_dir/bin/eld-tapo"
 fi

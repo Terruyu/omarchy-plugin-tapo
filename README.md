@@ -219,9 +219,9 @@ Deleting the password locally does not change your Tapo account password.
 ./install.sh --link                                       # symlink the checkout into the plugins dir
 omarchy restart shell                                     # after QML edits: no watching through the symlink
 cargo test --locked --manifest-path helper/Cargo.toml    # helper unit tests (no device needed)
-cargo build --release --locked --manifest-path helper/Cargo.toml   # rebuild the helper from source
-install -m 755 helper/target/release/eld-tapo bin/eld-tapo            # replace the shipped binary
-git add bin/eld-tapo && git commit -m 'Rebuild bin/eld-tapo'            # keep the shipped binary in sync
+./helper/build.sh                     # reproducible build (pinned toolchain, locked deps, stripped)
+git add bin/eld-tapo && git commit -m 'Rebuild bin/eld-tapo'   # keep the shipped binary in sync
+# CI verifies that rebuilding from source reproduces the shipped binary byte for byte (sha256)
 ```
 
 CI runs the same build + tests + manifest validation + shellcheck on every push to `main`.

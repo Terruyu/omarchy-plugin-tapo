@@ -48,3 +48,12 @@ jobs:
 
       - name: Shipped helper binary is present and executable
         run: test -x bin/eld-tapo && file bin/eld-tapo | grep -q 'ELF 64-bit'
+
+      - name: Reproducible build matches the shipped binary byte for byte
+        run: |
+          ./helper/build.sh
+          committed=$(git show HEAD:bin/eld-tapo | sha256sum | cut -d' ' -f1)
+          built=$(sha256sum bin/eld-tapo | cut -d' ' -f1)
+          echo "committed=$committed"
+          echo "built    =$built"
+          test "$committed" = "$built"
