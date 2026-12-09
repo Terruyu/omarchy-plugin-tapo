@@ -1,6 +1,6 @@
 # Tapo Devices for Omarchy
 
-Your TP-Link Tapo plugs and bulbs in the Omarchy bar: switch them on and off, set brightness, colour and white temperature, and control rooms of devices as groups. Everything happens on your local network — the helper speaks KLAP or TPAP, whichever protocol your device's firmware uses, so no cloud traffic is needed for control. Setup happens in the panel, and your Tapo password goes to your keyring (or, on a system without one, a file only you can read), never into the shell's settings or onto a command line.
+Your TP-Link Tapo plugs and bulbs in the Omarchy bar: switch them on and off, set brightness, colour and white temperature, and control rooms of devices as groups. Everything happens on your local network — the helper speaks KLAP or TPAP, whichever protocol your device's firmware uses, so no cloud traffic is needed for control. Setup happens in the panel, and your Tapo password goes to your keyring (a plaintext fallback exists only behind an explicit `--allow-file` opt-in), never into the shell's settings or onto a command line.
 
 In the bar it is a single bulb. It lights up, in your theme's accent colour, while any device is on.
 
@@ -82,7 +82,7 @@ Every panel action is a command. A target is a device name (a unique part of it 
 | Command | What it does |
 | --- | --- |
 | `eld-tapo setup [--allow-file]` | Interactive setup: prompts for email, then password (echo off); stores the password in the keyring — on failure, errors out unless `--allow-file` is given (then config file, 0600); refreshes state. |
-| `eld-tapo setup-save` | Same, non-interactive: reads `email\npassword` (or a JSON `{"email","password"}` line) from stdin. Used by the panel. Prints `{"devices":N,"keyStore":"keyring"\|"file"}`. |
+| `eld-tapo setup-save [--allow-file]` | Same, non-interactive: reads `email\npassword` (or a JSON `{"email","password"}` line) from stdin. Used by the panel. Prints `{"devices":N,"keyStore":"keyring"}`; fails without writing anything if the keyring refuses, unless `--allow-file`. |
 | `eld-tapo forget-key` | Removes the stored credentials (keyring + config). |
 | `eld-tapo discover [--target IP] [--timeout S]` | UDP broadcast discovery on the local subnet (default: computed from `ip addr`, fallback `255.255.255.255`); adds every supported plug/bulb found, then refreshes. |
 | `eld-tapo add <ip>` | Probes one address and adds the device if supported. |
@@ -162,7 +162,7 @@ Settings → Bar → Tapo Devices, or in `~/.config/omarchy/shell.json`:
 
 The helper keeps its own files out of the shell's:
 
-* `~/.config/eld-tapo/config.json` (mode 0600): `email`, `keyStore` (`keyring`/`file`), `password` (only when no keyring), `devices` (`id`, `ip`, `model`, `nickname`), `aliases`, `hidden`, `groups`, `followTheme`, `discoveryTarget`.
+* `~/.config/eld-tapo/config.json` (mode 0600): `email`, `keyStore` (`keyring`/`file`), `password` (only with an explicit `--allow-file` opt-in), `devices` (`id`, `ip`, `model`, `nickname`), `aliases`, `hidden`, `groups`, `followTheme`, `discoveryTarget`.
 * `~/.local/state/eld-tapo/state.json`: what the panel shows — `configured`, `keyStore`, `devices[]` (`id`, `sku`, `name`, `kind`, `ip`, `online`, `power`, `brightness`, `color`, `colorTemp`, `mode`, `supports`, `hidden`, …), `groups[]`, `error`, `updatedAt`. The panel reads at most 1 MiB of it.
 * Keyring entry: `secret-tool lookup service eld-tapo account tapo`.
 
@@ -185,7 +185,7 @@ The shell runs QML only. Everything that talks to the network or touches the key
 * Other models: P100, P105, P115, P125, TP10, L430, L510, L520, L531, L535, L610, L630
 * Panel brightness slider and white-temperature slider
 * Groups, rename/hide from the panel
-* Keyring storage on a real desktop session (tests used the config-file fallback)
+* Keyring storage on a real desktop session (tests exercised the `--allow-file` path only)
 
 ## Troubleshooting
 
