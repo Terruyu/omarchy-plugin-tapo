@@ -352,22 +352,32 @@ async fn cmd_setup(_args: &[String]) -> Result<(), String> {
         if stdin.read_line(&mut email).map_err(|e| format!("cannot read stdin: {e}"))? == 0 {
             return Err("no email given on stdin".to_string());
         }
-        eprint!("Tapo password: ");
-        std::io::stderr().flush().ok();
-        // Only a terminal can echo: probe with `stty -g` (fails on piped stdin,
-        // where there is nothing to hide). On a terminal, echo must be off
-        // before the prompt is answered; if it cannot be turned off, fail now.
-        let saved = stty("-g").ok();
-        if saved.is_some() && stty("-echo").is_err() {
-            return Err("cannot disable terminal echo; password not read".to_string());
-        }
-        let read = stdin.read_line(&mut password);
-        if let Some(state) = &saved {
-            let _ = stty(state);
-        }
-        eprintln!();
-        if read.map_err(|e| format!("cannot read stdin: {e}"))? == 0 {
-            return Err("no password given on stdin".to_string());
+        use std::io::IsTerminal;
+        if std::io::stdin().is_terminal() {
+            // Interactive terminal: read and save its state, suppress echo, and
+            // only then prompt. Any failure here is fatal: the password must
+            // never be read with echo unverified.
+            let saved = stty("-g").map_err(|e| format!("cannot read terminal state: {e}"))?;
+            if let Err(e) = stty("-echo") {
+                let _ = stty(&saved);
+                return Err(format!("cannot disable terminal echo: {e}; password not read"));
+            }
+            eprint!("Tapo password: ");
+            std::io::stderr().flush().ok();
+            let read = stdin.read_line(&mut password);
+            let _ = stty(&saved);
+            eprintln!();
+            if read.map_err(|e| format!("cannot read stdin: {e}"))? == 0 {
+                return Err("no password given on stdin".to_string());
+            }
+        } else {
+            // Piped stdin: no terminal, nothing to hide.
+            eprint!("Tapo password: ");
+            std::io::stderr().flush().ok();
+            if stdin.read_line(&mut password).map_err(|e| format!("cannot read stdin: {e}"))? == 0 {
+                return Err("no password given on stdin".to_string());
+            }
+            eprintln!();
         }
     }
     let mut cfg = Config::load();
